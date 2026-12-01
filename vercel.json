@@ -1,5 +1,12 @@
+
 {
   "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/blueprint-builder.html"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

@@ -159,7 +159,7 @@ var BUD=["Below ₹25,000","₹25,000–₹50,000","₹50,000–₹1,00,000","�
 var TL=["Less than 1 month","1–2 months","2–3 months","3–6 months","Flexible"];
 var LAB=["Contact","Category","Details","Requirements","Budget","Review","Done"];
 var KEY="cyn_blueprint_draft",SUB="cyn_inquiries";
-var API_BASE=(window.CYNBIT_API_BASE||("http://localhost:4000")).replace(/\/$/,"");
+var API_BASE=(window.CYNBIT_API_BASE||(window.location.hostname==="localhost"||window.location.hostname==="127.0.0.1"?"http://localhost:4000":"https://cynbit-blueprint-api.onrender.com")).replace(/\/$/,"");
 var s={name:"",email:"",company:"",phone:"",cat:"",title:"",desc:"",industry:"",audience:"",problem:"",feats:[],func:"",integ:"",tech:"",budget:"",timeline:"",msg:""};
 var step=0,errs={},ref=null,bp="",submitted=false,busy=false;
 var $=function(q){return document.querySelector(q)};

@@ -42,7 +42,7 @@
 </main>
 <script>
 (function(){
-  var API=(window.CYNBIT_API_BASE||"http://localhost:4000").replace(/\/$/,"");
+  var API=(window.CYNBIT_API_BASE||(window.location.hostname==="localhost"||window.location.hostname==="127.0.0.1"?"http://localhost:4000":"https://cynbit-blueprint-api.onrender.com")).replace(/\/$/,"");
   var page=1,pageSize=20;
   var login=$("#login"),dashboard=$("#dashboard"),error=$("#loginError");
   function $(q){return document.querySelector(q)}

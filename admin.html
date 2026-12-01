@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cynbit Inquiry Admin</title>
+  <style>
+    :root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#080b14;color:#f8fafc}
+    body{margin:0}main{max-width:1100px;margin:auto;padding:24px}.card{background:#151d30;border:1px solid #263247;border-radius:14px;padding:18px;margin-bottom:16px}
+    input,select,button{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid #263247;background:#101625;color:#f8fafc}
+    button{cursor:pointer;background:#8b5cf6;border:0}.row{display:flex;gap:10px;flex-wrap:wrap}.toolbar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;border-bottom:1px solid #263247;vertical-align:top}td{font-size:14px}.error{color:#f87171}.muted{color:#94a3b8}
+  </style>
+</head>
+<body>
+<main>
+  <h1>Inquiry Administration</h1>
+  <section id="login" class="card">
+    <h2>Sign in</h2>
+    <form id="loginForm" class="row">
+      <input id="email" type="email" placeholder="Admin email" required>
+      <input id="password" type="password" placeholder="Password" required>
+      <button type="submit">Sign in</button>
+    </form>
+    <p id="loginError" class="error" role="alert"></p>
+  </section>
+  <section id="dashboard" hidden>
+    <div class="card toolbar">
+      <div class="row">
+        <input id="search" placeholder="Search name, email, reference, title">
+        <select id="statusFilter"><option value="">All statuses</option><option>NEW</option><option>REVIEWING</option><option>CONTACTED</option><option>CLOSED</option></select>
+        <button id="refresh" type="button">Refresh</button>
+      </div>
+      <button id="logout" type="button">Sign out</button>
+    </div>
+    <div class="card" style="overflow:auto">
+      <table><thead><tr><th>Reference</th><th>Customer</th><th>Project</th><th>Status</th><th>Created</th></tr></thead><tbody id="rows"></tbody></table>
+      <p id="empty" class="muted" hidden>No inquiries found.</p>
+      <div id="pager" class="row"></div>
+    </div>
+  </section>
+</main>
+<script>
+(function(){
+  var API=(window.CYNBIT_API_BASE||"http://localhost:4000").replace(/\/$/,"");
+  var page=1,pageSize=20;
+  var login=$("#login"),dashboard=$("#dashboard"),error=$("#loginError");
+  function $(q){return document.querySelector(q)}
+  async function jsonFetch(url,options){
+    var response=await fetch(url,Object.assign({credentials:"include"},options));
+    var body=await response.json().catch(function(){return{}});
+    if(!response.ok)throw new Error(body.error||"Request failed.");
+    return body;
+  }
+  $("#loginForm").addEventListener("submit",async function(e){
+    e.preventDefault();error.textContent="";
+    try{
+      await jsonFetch(API+"/api/admin/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:$("#email").value,password:$("#password").value})});
+      login.hidden=true;dashboard.hidden=false;await load();
+    }catch(x){error.textContent=x.message}
+  });
+  $("#logout").addEventListener("click",async function(){try{await jsonFetch(API+"/api/admin/logout",{method:"POST"})}catch(e){}login.hidden=false;dashboard.hidden=true});
+  $("#refresh").addEventListener("click",function(){page=1;load()});
+  async function load(){
+    try{
+      var query=new URLSearchParams({page:String(page),pageSize:String(pageSize),search:$("#search").value,status:$("#statusFilter").value});
+      var data=await jsonFetch(API+"/api/admin/inquiries?"+query);
+      $("#rows").innerHTML=data.items.map(function(i){
+        return "<tr><td>"+esc(i.reference)+"</td><td>"+esc(i.name)+"<br><span class=\"muted\">"+esc(i.email)+"</span></td><td>"+esc(i.title)+"<br><span class=\"muted\">"+esc(i.category)+"</span></td>"+
+        "<td><select data-id=\""+esc(i.id)+"\" data-status>"+["NEW","REVIEWING","CONTACTED","CLOSED"].map(function(s){return"<option"+(i.status===s?" selected":"")+">"+s+"</option>"}).join("")+"</select></td>"+
+        "<td>"+esc(new Date(i.createdAt).toLocaleString())+"</td></tr>";
+      }).join("");
+      $("#empty").hidden=data.items.length>0;
+      $("#pager").innerHTML="";
+      for(var p=1;p<=data.totalPages;p++){(function(n){var b=document.createElement("button");b.textContent=String(n);b.disabled=n===page;b.onclick=function(){page=n;load()};$("#pager").appendChild(b)})(p)}
+    }catch(x){login.hidden=false;dashboard.hidden=true;error.textContent=x.message}
+  }
+  function esc(value){return String(value==null?"":value).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+  document.addEventListener("change",async function(e){
+    var select=e.target.closest("[data-status]");
+    if(!select)return;
+    try{await jsonFetch(API+"/api/admin/inquiries/"+encodeURIComponent(select.dataset.id)+"/status",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:select.value})})}catch(x){alert(x.message);load()}
+  });
+  jsonFetch(API+"/api/admin/me").then(function(){login.hidden=true;dashboard.hidden=false;load()}).catch(function(){login.hidden=false;dashboard.hidden=true});
+})();
+</script>
+</body>
+</html>

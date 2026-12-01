@@ -1,0 +1,54 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum InquiryStatus {
+  NEW
+  REVIEWING
+  CONTACTED
+  CLOSED
+}
+
+model Inquiry {
+  id             String        @id @default(cuid())
+  reference      String        @unique
+  submissionHash String        @unique
+  name           String
+  email          String
+  company        String?
+  phone          String?
+  category       String
+  title          String
+  industry       String
+  description    String
+  audience       String
+  problem        String
+  features       Json?
+  customFunction String?
+  integrations   String?
+  technology     String?
+  budget         String
+  timeline       String
+  message        String?
+  status         InquiryStatus @default(NEW)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([status])
+  @@index([email])
+  @@index([createdAt])
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
